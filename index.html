@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pour Maman Fatou ❤️</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Georgia', serif;
+            overflow: hidden;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 25%, #f093fb 50%, #4facfe 75%, #00f2fe 100%);
+            background-size: 400% 400%;
+            animation: gradientShift 15s ease infinite;
+        }
+
+        @keyframes gradientShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        #canvas-container {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+        }
+
+        .message-overlay {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            text-align: center;
+            font-size: 2rem;
+            text-shadow: 0 0 20px rgba(255, 255, 255, 0.8);
+            opacity: 0;
+            transition: opacity 1s ease;
+            pointer-events: none;
+            padding: 20px;
+            z-index: 10;
+        }
+
+        .stars {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        .star {
+            position: absolute;
+            width: 3px;
+            height: 3px;
+            background: white;
+            border-radius: 50%;
+            animation: twinkle 3s infinite;
+        }
+
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 1; }
+        }
+
+        .intro-text {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: white;
+            font-size: 1.2rem;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+            z-index: 5;
+            animation: fadeIn 2s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .heart {
+            position: absolute;
+            font-size: 30px;
+            animation: float 4s ease-in-out infinite;
+            opacity: 0.6;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+        }
+    </style>
+</head>
+<body>
+    <div class="stars" id="stars"></div>
+    
+    <div class="intro-text">
+        ✨ Avec tout mon amour ✨
+    </div>
+
+    <div id="canvas-container"></div>
+    
+    <div class="message-overlay" id="message"></div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        // Créer des étoiles
+        const starsContainer = document.getElementById('stars');
+        for (let i = 0; i < 100; i++) {
+            const star = document.createElement('div');
+            star.className = 'star';
+            star.style.left = Math.random() * 100 + '%';
+            star.style.top = Math.random() * 100 + '%';
+            star.style.animationDelay = Math.random() * 3 + 's';
+            starsContainer.appendChild(star);
+        }
+
+        // Créer des cœurs flottants
+        for (let i = 0; i < 10; i++) {
+            const heart = document.createElement('div');
+            heart.className = 'heart';
+            heart.textContent = '❤️';
+            heart.style.left = Math.random() * 100 + '%';
+            heart.style.top = Math.random() * 100 + '%';
+            heart.style.animationDelay = Math.random() * 4 + 's';
+            document.body.appendChild(heart);
+        }
+
+        // Configuration Three.js
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setClearColor(0x000000, 0);
+        document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+        // Lumières colorées
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+        scene.add(ambientLight);
+
+        const light1 = new THREE.PointLight(0xff6b9d, 2, 100);
+        light1.position.set(5, 5, 5);
+        scene.add(light1);
+
+        const light2 = new THREE.PointLight(0x4facfe, 2, 100);
+        light2.position.set(-5, -5, 5);
+        scene.add(light2);
+
+        const light3 = new THREE.PointLight(0xffd700, 1.5, 100);
+        light3.position.set(0, 0, 10);
+        scene.add(light3);
+
+        // Créer un groupe pour tous les textes
+        const textGroup = new THREE.Group();
+        scene.add(textGroup);
+
+        // Fonction pour créer du texte 3D
+        function createText3D(text, size, color, position) {
+            const canvas = document.createElement('canvas');
+            const context = canvas.getContext('2d');
+            canvas.width = 1024;
+            canvas.height = 256;
+            
+            context.fillStyle = 'rgba(0,0,0,0)';
+            context.fillRect(0, 0, canvas.width, canvas.height);
+            
+            context.font = `bold ${size}px Georgia`;
+            context.fillStyle = color;
+            context.textAlign = 'center';
+            context.textBaseline = 'middle';
+            context.fillText(text, canvas.width / 2, canvas.height / 2);
+            
+            const texture = new THREE.CanvasTexture(canvas);
+            const material = new THREE.MeshPhongMaterial({
+                map: texture,
+                transparent: true,
+                side: THREE.DoubleSide,
+                emissive: new THREE.Color(color),
+                emissiveIntensity: 0.3
+            });
+            
+            const geometry = new THREE.PlaneGeometry(8, 2);
+            const mesh = new THREE.Mesh(geometry, material);
+            mesh.position.set(position.x, position.y, position.z);
+            
+            return mesh;
+        }
+
+        // Texte principal "Je t'aime maman"
+        const mainText = createText3D("Je t'aime maman ❤️", 80, '#ffffff', { x: 0, y: 1, z: 0 });
+        textGroup.add(mainText);
+
+        // Texte "Fatou" - plus brillant
+        const nameText = createText3D("FATOU", 120, '#ffd700', { x: 0, y: -1.5, z: 0 });
+        textGroup.add(nameText);
+
+        // Messages d'amour qui tournent autour
+        const messages = [
+            "Merci pour tous tes sacrifices 🙏",
+            "Tu es ma force 💪",
+            "Qu'Allah te protège 🤲",
+            "Je serai toujours fier de toi 🌟",
+            "Tu es la meilleure maman du monde 👑"
+        ];
+
+        const smallTexts = [];
+        messages.forEach((msg, i) => {
+            const angle = (i / messages.length) * Math.PI * 2;
+            const radius = 6;
+            const x = Math.cos(angle) * radius;
+            const z = Math.sin(angle) * radius;
+            const y = Math.sin(i) * 2;
+            
+            const text = createText3D(msg, 40, '#ffb3d9', { x, y, z });
+            text.lookAt(0, y, 0);
+            textGroup.add(text);
+            smallTexts.push({ mesh: text, angle, radius, baseY: y });
+        });
+
+        camera.position.z = 12;
+        camera.position.y = 0;
+
+        // Animation
+        let time = 0;
+        let messageIndex = 0;
+        let lastMessageTime = 0;
+        const messageElement = document.getElementById('message');
+
+        function animate() {
+            requestAnimationFrame(animate);
+            time += 0.01;
+
+            // Rotation douce du groupe de texte
+            textGroup.rotation.y = Math.sin(time * 0.3) * 0.3;
+
+            // Mouvement des petits messages
+            smallTexts.forEach((item, i) => {
+                item.angle += 0.005;
+                item.mesh.position.x = Math.cos(item.angle) * item.radius;
+                item.mesh.position.z = Math.sin(item.angle) * item.radius;
+                item.mesh.position.y = item.baseY + Math.sin(time + i) * 0.3;
+                item.mesh.lookAt(0, item.mesh.position.y, 0);
+            });
+
+            // Animation des lumières
+            light1.position.x = Math.cos(time) * 5;
+            light1.position.z = Math.sin(time) * 5;
+            
+            light2.position.x = Math.cos(time + Math.PI) * 5;
+            light2.position.z = Math.sin(time + Math.PI) * 5;
+
+            // Changement de couleur des lumières
+            light1.color.setHSL((time * 0.1) % 1, 0.8, 0.5);
+            light2.color.setHSL(((time * 0.1) + 0.5) % 1, 0.8, 0.5);
+
+            // Caméra en mouvement doux
+            camera.position.x = Math.sin(time * 0.2) * 2;
+            camera.position.y = Math.cos(time * 0.15) * 1;
+            camera.lookAt(0, 0, 0);
+
+            // Afficher les messages un par un
+            if (time - lastMessageTime > 5) {
+                messageElement.style.opacity = '0';
+                setTimeout(() => {
+                    messageElement.textContent = messages[messageIndex];
+                    messageElement.style.opacity = '1';
+                    messageIndex = (messageIndex + 1) % messages.length;
+                }, 1000);
+                lastMessageTime = time;
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        animate();
+
+        // Redimensionnement
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // Interaction souris
+        let mouseX = 0;
+        let mouseY = 0;
+        document.addEventListener('mousemove', (e) => {
+            mouseX = (e.clientX / window.innerWidth) * 2 - 1;
+            mouseY = -(e.clientY / window.innerHeight) * 2 + 1;
+            textGroup.rotation.x = mouseY * 0.1;
+            textGroup.rotation.y = mouseX * 0.3;
+        });
+    </script>
+</body>
+</html>
